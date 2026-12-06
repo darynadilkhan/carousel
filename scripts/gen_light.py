@@ -146,7 +146,7 @@ def shot(im, path, top, bottom, maxw):
 def render(spec, out):
     os.makedirs(out, exist_ok=True)
     slides = spec["slides"]
-    n = len(slides)
+    n = spec.get("total", len(slides))  # total can include a video slide added later
     maxw = W - 2 * M
     paths = []
     for i, s in enumerate(slides, 1):
