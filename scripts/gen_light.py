@@ -93,11 +93,24 @@ def base(spec, i, n):
         d.line((0, gy, W, gy), fill=GRID, width=2)
     # footer: avatar circle + handle + name, page counter
     fy = H - 170
-    d.ellipse((M, fy, M + 84, fy + 84), fill=DARK)
-    lf = font("Inter-Black.otf", 44)
-    letter = spec.get("handle", "@D").lstrip("@")[:1].upper()
-    lw = d.textlength(letter, font=lf)
-    d.text((M + 42 - lw / 2, fy + 14), letter, font=lf, fill=WHITE)
+    av = spec.get("avatar")
+    if av and not os.path.isabs(av):
+        av = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", av)
+    if av and os.path.exists(av):
+        S = 4
+        a = Image.open(av).convert("RGB").resize((84 * S, 84 * S), Image.LANCZOS)
+        mk = Image.new("L", a.size, 0)
+        ImageDraw.Draw(mk).ellipse((0, 0, 84 * S - 1, 84 * S - 1), fill=255)
+        a = a.resize((84, 84), Image.LANCZOS)
+        mk = mk.resize((84, 84), Image.LANCZOS)
+        im.paste(a, (M, fy), mk)
+        d.ellipse((M - 1, fy - 1, M + 85, fy + 85), outline=WHITE, width=3)
+    else:
+        d.ellipse((M, fy, M + 84, fy + 84), fill=DARK)
+        lf = font("Inter-Black.otf", 44)
+        letter = spec.get("handle", "@D").lstrip("@")[:1].upper()
+        lw = d.textlength(letter, font=lf)
+        d.text((M + 42 - lw / 2, fy + 14), letter, font=lf, fill=WHITE)
     d.text((M + 108, fy + 8), spec.get("handle", ""), font=font("Inter-SemiBold.otf", 30), fill=DARK)
     d.text((M + 108, fy + 48), spec.get("name", ""), font=font("Inter-Medium.otf", 26), fill=GREY)
     a, b = f"{i:02d}", f" / {n:02d}"
