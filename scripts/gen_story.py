@@ -46,12 +46,23 @@ def story(spec, s, path):
         y = L.block(d, M, y, s["body"], L.font("Inter-Medium.otf", 38), L.GREY, maxw) + 6
     k = spec.get("scale", 1.0)
     src = Image.open(s["src"]).convert("RGB")
-    c = [int(v * k) for v in s["crop"]]
+    c = [int(v * k) for v in s.get("crop", [0, 0, 1, 1])]
     for b in s.get("blur", []):
         bb = tuple(int(v * k) for v in b)
         src.paste(src.crop(bb).filter(ImageFilter.GaussianBlur(14)), bb[:2])
     tmp = path + ".src.png"
-    src.crop(c).save(tmp)
+    if s.get("crops"):  # several clean pieces stacked vertically (drops busy backgrounds)
+        parts = [src.crop([int(v * k) for v in r]) for r in s["crops"]]
+        gap = 24
+        w = max(p.width for p in parts)
+        canvas = Image.new("RGB", (w, sum(p.height for p in parts) + gap * (len(parts) - 1)), (255, 255, 255))
+        yy = 0
+        for p in parts:
+            canvas.paste(p, ((w - p.width) // 2, yy))
+            yy += p.height + gap
+        canvas.save(tmp)
+    else:
+        src.crop(c).save(tmp)
     L.shot(im, tmp, y + 30, SH - 300, maxw)
     os.remove(tmp)
     footer(im, spec, SH - 250)
