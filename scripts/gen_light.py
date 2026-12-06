@@ -122,6 +122,27 @@ def base(spec, i, n):
     return im, d
 
 
+def resolve(path):
+    if path and not os.path.isabs(path):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", path)
+    return path
+
+
+def shot(im, path, top, bottom, maxw):
+    """Paste a screenshot centered in the box [top, bottom], rounded corners + border."""
+    src = Image.open(resolve(path)).convert("RGB")
+    bh = bottom - top
+    sc = min(maxw / src.width, bh / src.height)
+    w, h = int(src.width * sc), int(src.height * sc)
+    src = src.resize((w, h), Image.LANCZOS)
+    x, y = (W - w) // 2, top + (bh - h) // 2
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((x - 4, y - 4, x + w + 4, y + h + 4), 30, fill=GRID)
+    mk = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mk).rounded_rectangle((0, 0, w - 1, h - 1), 26, fill=255)
+    im.paste(src, (x, y), mk)
+
+
 def render(spec, out):
     os.makedirs(out, exist_ok=True)
     slides = spec["slides"]
@@ -135,10 +156,15 @@ def render(spec, out):
             y = pill(d, M, 120, s.get("kicker", "ТАРГЕТ")) + 80
             if s.get("accent"):
                 y = cond_block(im, M, y, s["accent"], 200, BLUE, maxw, 1) + 30
-            y = cond_block(im, M, y, s["title"], 140, DARK, maxw, 4, maxh=1020 - y - (110 if s.get("body") else 0)) + 36
+            lim = 640 if s.get("image") else 1020
+            y = cond_block(im, M, y, s["title"], 140, DARK, maxw, 4, maxh=lim - y - (110 if s.get("body") else 0)) + 36
             if s.get("body"):
-                block(d, M, y, s["body"], font("Inter-Medium.otf", 38), GREY, maxw)
+                y = block(d, M, y, s["body"], font("Inter-Medium.otf", 38), GREY, maxw)
+            if s.get("image"):
+                shot(im, s["image"], y + 30, H - 320, maxw)
             hint = "Жылжытыңыз  →"
+            if s.get("image"):
+                hint = ""
             hf = font("Inter-Bold.otf", 34)
             d.text((W - M - d.textlength(hint, font=hf), H - 290), hint, font=hf, fill=BLUE)
         elif t == "point":
@@ -150,6 +176,12 @@ def render(spec, out):
             d.rounded_rectangle((M, y, W - M, y + ch), 36, fill=WHITE, outline=GRID, width=2)
             d.rounded_rectangle((M, y, M + 12, y + ch), 6, fill=BLUE)
             block(d, M + 56, y + 50, s.get("body", ""), bf, DARK, maxw - 100, gap=1.4)
+        elif t == "image":
+            y = pill(d, M, 120, s.get("kicker", "")) + 60
+            y = cond_block(im, M, y, s["title"], 120, DARK, maxw, 2, maxh=260) + 20
+            if s.get("body"):
+                y = block(d, M, y, s["body"], font("Inter-Medium.otf", 36), GREY, maxw) + 10
+            shot(im, s["image"], y + 20, H - 210, maxw)
         else:  # cta
             y = pill(d, M, 120, s.get("kicker", "ТЕГІН")) + 70
             y = cond_block(im, M, y, s["title"], 130, DARK, maxw, 4, maxh=500) + 40
